@@ -125,7 +125,7 @@
   let BIRD_START_X = 80;
   let BIRD_SIZE = 30;
   let PIPE_SPEED = 3;
-  const SPAWN_INTERVAL = 100; // frames between pipe spawns
+  let SPAWN_INTERVAL = 100; // frames between pipe spawns
 
   function applyScale() {
     const h = canvas.height;
@@ -138,6 +138,14 @@
     BIRD_START_X = Math.round(w * 0.12);
     BIRD_SIZE = Math.round(h * 0.045);
     PIPE_SPEED = 3.6 * scale;
+    
+    // Adjust spawn interval (spacing) on mobile/narrow screens to give the player enough room to react
+    if (w < 600) {
+      SPAWN_INTERVAL = 135;
+    } else {
+      SPAWN_INTERVAL = 100;
+    }
+
     bird.width = BIRD_SIZE;
     bird.height = BIRD_SIZE;
     bird.x = BIRD_START_X;
