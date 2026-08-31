@@ -133,15 +133,23 @@
     const scale = h / BASE_HEIGHT;
     GROUND_HEIGHT = Math.round(h * 0.1);
     PIPE_WIDTH = Math.round(h * 0.09);
-    PIPE_GAP = Math.round(h * 0.35);
+    
+    // Scale vertical gap based on screen size:
+    // Narrower vertical gap on mobile (portrait) and more balanced on desktop
+    if (w < 600) {
+      PIPE_GAP = Math.round(h * 0.24);
+    } else {
+      PIPE_GAP = Math.round(h * 0.28);
+    }
+
     MIN_PIPE_TOP = Math.round(h * 0.06);
     BIRD_START_X = Math.round(w * 0.12);
     BIRD_SIZE = Math.round(h * 0.045);
     PIPE_SPEED = 3.6 * scale;
     
-    // Adjust spawn interval (spacing) on mobile/narrow screens to give the player enough room to react
+    // Adjust spawn interval (spacing) on mobile/narrow screens to keep columns nicely distributed
     if (w < 600) {
-      SPAWN_INTERVAL = 135;
+      SPAWN_INTERVAL = 95; // Down from 135 to bring pillars closer horizontally
     } else {
       SPAWN_INTERVAL = 100;
     }
