@@ -98,6 +98,93 @@
   const canvas = document.getElementById("gameCanvas") as HTMLCanvasElement;
   const ctx = canvas.getContext("2d") as CanvasRenderingContext2D;
 
+  // Optimized Web Audio Synthesizer (Zero-leak & lightweight)
+  let audioCtx: AudioContext | null = null;
+  let masterGain: GainNode | null = null;
+
+  function initAudio() {
+    if (audioCtx) {
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+      return;
+    }
+    const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+    if (AudioContextClass) {
+      audioCtx = new AudioContextClass();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = 1.0;
+      masterGain.connect(audioCtx.destination);
+    }
+  }
+
+  // One-time interaction listeners to unlock AudioContext without lag
+  window.addEventListener("pointerdown", initAudio, { once: true });
+  window.addEventListener("keydown", initAudio, { once: true });
+
+  function playSoundNode(
+    type: OscillatorType,
+    freqStart: number,
+    freqEnd: number,
+    duration: number,
+    volume: number,
+    startTimeOffset = 0,
+    isLinearFreq = false
+  ) {
+    if (!audioCtx || !masterGain || audioCtx.state !== "running") return;
+
+    try {
+      const now = audioCtx.currentTime + startTimeOffset;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+
+      osc.type = type;
+      osc.frequency.setValueAtTime(freqStart, now);
+      if (freqEnd !== freqStart) {
+        if (isLinearFreq || freqEnd <= 0) {
+          osc.frequency.linearRampToValueAtTime(Math.max(1, freqEnd), now + duration);
+        } else {
+          osc.frequency.exponentialRampToValueAtTime(Math.max(1, freqEnd), now + duration);
+        }
+      }
+
+      gain.gain.setValueAtTime(volume, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+      osc.connect(gain);
+      gain.connect(masterGain);
+
+      osc.onended = () => {
+        osc.disconnect();
+        gain.disconnect();
+      };
+
+      osc.start(now);
+      osc.stop(now + duration);
+    } catch (_) {}
+  }
+
+  function playFlapSound() {
+    playSoundNode("sine", 350, 750, 0.08, 0.2);
+  }
+
+  function playScoreSound() {
+    playSoundNode("square", 523.25, 523.25, 0.08, 0.08, 0);
+    playSoundNode("square", 659.25, 659.25, 0.12, 0.08, 0.08);
+  }
+
+  function playHitSound() {
+    playSoundNode("sawtooth", 200, 40, 0.1, 0.25, 0, true);
+  }
+
+  function playDieSound() {
+    playSoundNode("triangle", 500, 100, 0.3, 0.18, 0);
+  }
+
+  function playSwooshSound() {
+    playSoundNode("sine", 150, 350, 0.12, 0.15);
+  }
+
   // Load bird PNG image
   const birdImg = new Image();
   birdImg.src = "/Video-Game-Flappy-Bird--Streamline-Ultimate.png";
@@ -194,6 +281,7 @@
     },
     flap() {
       this.velocity = this.lift;
+      playFlapSound();
     },
     update(dt: number) {
       this.velocity += this.gravity * dt;
@@ -315,6 +403,7 @@
       if (!pipe.passed && pipe.x + PIPE_WIDTH < bird.x) {
         pipe.passed = true;
         score++;
+        playScoreSound();
       }
     }
 
@@ -609,6 +698,10 @@
 
     if (checkCollision()) {
       gameState = "gameover";
+      playHitSound();
+      setTimeout(() => {
+        playDieSound();
+      }, 120);
       if (score > highScore) {
         highScore = score;
       }
@@ -620,6 +713,7 @@
   }
 
   function startGame() {
+    playSwooshSound();
     if (menuAnimId) {
       cancelAnimationFrame(menuAnimId);
       menuAnimId = null;

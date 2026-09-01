@@ -6,5 +6,10 @@ import cloudflare from '@astrojs/cloudflare';
 
 export default defineConfig({
 	devToolbar: { enabled: false },
-	adapter: cloudflare()
+	adapter: cloudflare(),
+	vite: {
+		optimizeDeps: {
+			exclude: ['@astrojs/cloudflare']
+		}
+	}
 });
