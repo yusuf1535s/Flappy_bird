@@ -10,6 +10,11 @@ export default defineConfig({
 	vite: {
 		optimizeDeps: {
 			exclude: ['@astrojs/cloudflare']
+		},
+		ssr: {
+			optimizeDeps: {
+				exclude: ['@astrojs/cloudflare']
+			}
 		}
 	}
 });
